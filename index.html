@@ -1,0 +1,348 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nash Conversion Impact Tool</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #141824;
+      --muted: #9aa4b2;
+      --text: #e7edf3;
+      --accent: #4ade80;
+      --outline: #23283a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg); color: var(--text);
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    p { color: var(--muted); margin: 4px 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--outline);
+      border-radius: 14px; padding: 16px;
+    }
+    .card h2 { font-size: 16px; margin: 0 0 12px; color: #cbd5e1; }
+    label { display:block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="number"], input[type="text"] {
+      width: 100%; background: #0f1320; border: 1px solid var(--outline); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 14px;
+    }
+    input[type="range"] {
+      width: 100%;
+      appearance: none; height: 6px; border-radius: 999px;
+      background: #24304a; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent); cursor: pointer; border: 2px solid #0f1320;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+    }
+    .row { display:flex; gap:12px; align-items:center; }
+    .row > * { flex:1; }
+    .kpi { display:flex; align-items:baseline; gap:8px; margin: 4px 0 8px; }
+    .kpi .big { font-size: 24px; font-weight: 700; }
+    .kpi .unit { font-size: 12px; color: var(--muted); }
+    .pill {
+      display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font-size:12px;
+      border:1px solid var(--outline); border-radius:999px; color: #dbeafe; background:#0f1320;
+    }
+    .btns { display:flex; gap:8px; flex-wrap: wrap; }
+    button {
+      background:#0f1320; color:#e2e8f0; border:1px solid var(--outline); border-radius:10px;
+      padding:10px 12px; cursor:pointer; font-weight:600;
+    }
+    button:hover { border-color:#334155; }
+    .accent { color: var(--accent); }
+    canvas { width: 100%; height: 260px; background: #0f1320; border-radius: 12px; border:1px solid var(--outline); }
+    .footer { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .note { font-size:12px; color:#a5b4fc; }
+    .labelRow { display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-top:4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Nash Conversion Impact Tool</h1>
+    <p>
+      Adjust <strong>Foot Traffic (per year)</strong>, <strong>Conversion Rate</strong>, and <strong>ATV</strong> to see revenue impact vs. baseline.
+      Baseline: <span class="mono">110,483</span> tickets at <span class="mono">$69</span> ATV. Assumed baseline conversion <span class="mono">20%</span> → implied annual traffic <span class="mono">552,415</span>.
+    </p>
+
+    <div class="grid">
+      <div class="card" style="grid-column: span 6;">
+        <h2>Inputs</h2>
+
+        <label>Foot Traffic (annual)</label>
+        <div class="row">
+          <input id="traffic" type="number" min="0" step="1" value="552415"/>
+        </div>
+        <input id="trafficRange" type="range" min="200000" max="1200000" step="1000" value="552415"/>
+        <div class="labelRow"><span>200k</span><span>1.2M</span></div>
+
+        <div style="height:12px;"></div>
+
+        <label>Conversion Rate (%)</label>
+        <div class="row">
+          <input id="conv" type="number" min="0" max="100" step="0.1" value="20"/>
+        </div>
+        <input id="convRange" type="range" min="5" max="40" step="0.1" value="20"/>
+        <div class="labelRow"><span>5%</span><span>40%</span></div>
+
+        <div style="height:12px;"></div>
+
+        <div class="row">
+          <div>
+            <label>Average Transaction Value (ATV) – $</label>
+            <input id="atv" type="number" min="0" step="0.01" value="69"/>
+          </div>
+          <div>
+            <label>Round results</label>
+            <input id="round" type="number" min="0" step="0" value="0"/>
+          </div>
+        </div>
+
+        <div class="btns" style="margin-top:12px;">
+          <button data-preset="conv-20">Set Conv to 20%</button>
+          <button data-preset="conv-21">Set Conv to 21%</button>
+          <button data-preset="conv-22">Set Conv to 22%</button>
+          <button data-preset="baseline">Reset to Baseline</button>
+        </div>
+        <p class="note" style="margin-top:10px;">Baseline ≈ 552,415 annual traffic, 20% conversion, $69 ATV.</p>
+      </div>
+
+      <div class="card" style="grid-column: span 6;">
+        <h2>Results (Current)</h2>
+        <div class="kpi">
+          <div class="big mono" id="tickets">—</div>
+          <div class="unit">tickets / year</div>
+        </div>
+        <div class="kpi">
+          <div class="big mono" id="revenue">—</div>
+          <div class="unit">revenue / year</div>
+        </div>
+        <div class="kpi">
+          <div class="big mono accent" id="delta">—</div>
+          <div class="unit accent">vs. Baseline revenue</div>
+        </div>
+
+        <div class="row" style="margin-top:6px;">
+          <div class="pill mono">Baseline tickets: <span id="baseTickets">110,483</span></div>
+          <div class="pill mono">Baseline revenue: <span id="baseRevenue">$0</span></div>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <div class="pill mono">Implied baseline traffic: <span id="baseTraffic">552,415</span></div>
+          <div class="pill mono">Baseline conv: <span id="baseConv">20%</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="grid-column: span 12;">
+        <h2>Revenue vs. Conversion (current traffic & ATV)</h2>
+        <canvas id="chart" width="1000" height="260"></canvas>
+        <div class="footer">Chart shows annual revenue across conversion rates from 5% to 35% using current Foot Traffic (per year) and ATV.</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Created for Nash — baseline pulled from Heartland: <span class="mono">110,483</span> tickets @ <span class="mono">$69</span> ATV. Assumed baseline conversion <span class="mono">20%</span>.</div>
+    </div>
+  </div>
+
+  <script>
+    const fmtUSD = (n) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const fmtInt = (n, roundPlaces=0) => {
+      if (roundPlaces > 0) {
+        const f = Math.pow(10, roundPlaces);
+        return (Math.round(n * f) / f).toLocaleString();
+      }
+      return Math.round(n).toLocaleString();
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const inputs = {
+      traffic: $("traffic"),
+      trafficRange: $("trafficRange"),
+      conv: $("conv"),
+      convRange: $("convRange"),
+      atv: $("atv"),
+      round: $("round")
+    };
+    const out = {
+      tickets: $("tickets"),
+      revenue: $("revenue"),
+      delta: $("delta"),
+      baseTickets: $("baseTickets"),
+      baseRevenue: $("baseRevenue"),
+      baseTraffic: $("baseTraffic"),
+      baseConv: $("baseConv")
+    };
+
+    // Baseline constants
+    const BASE_TICKETS = 110483;
+    const BASE_ATV = 69;
+    const BASE_CONV = 0.20;
+    const BASE_TRAFFIC = BASE_TICKETS / BASE_CONV; // 552,415
+    const BASE_REVENUE = BASE_TICKETS * BASE_ATV;  // 7,623,327
+
+    function syncRanges() {
+      // keep number <-> range in sync
+      inputs.trafficRange.value = inputs.traffic.value;
+      inputs.traffic.value = inputs.trafficRange.value;
+
+      inputs.convRange.value = inputs.conv.value;
+      inputs.conv.value = inputs.convRange.value;
+    }
+
+    function update() {
+      // ensure sync both ways without jitter
+      const traffic = Math.max(0, parseFloat(inputs.traffic.value || 0));
+      inputs.trafficRange.value = traffic;
+
+      const convPct = Math.min(100, Math.max(0, parseFloat(inputs.conv.value || 0)));
+      inputs.convRange.value = convPct;
+
+      const conv = convPct / 100;
+      const atv = Math.max(0, parseFloat(inputs.atv.value || 0));
+      const roundPlaces = Math.max(0, parseInt(inputs.round.value || 0, 10));
+
+      const tickets = traffic * conv;
+      const revenue = tickets * atv;
+
+      out.tickets.textContent = fmtInt(tickets, roundPlaces);
+      out.revenue.textContent = fmtUSD(revenue);
+      out.delta.textContent = (revenue - BASE_REVENUE >= 0 ? "+" : "−") + fmtUSD(Math.abs(revenue - BASE_REVENUE));
+
+      out.baseTickets.textContent = BASE_TICKETS.toLocaleString();
+      out.baseTraffic.textContent = Math.round(BASE_TRAFFIC).toLocaleString();
+      out.baseConv.textContent = (BASE_CONV*100).toFixed(0) + "%";
+      out.baseRevenue.textContent = fmtUSD(BASE_REVENUE);
+
+      drawChart(traffic, atv);
+    }
+
+    function preset(which) {
+      if (which === "conv-20") inputs.conv.value = 20;
+      if (which === "conv-21") inputs.conv.value = 21;
+      if (which === "conv-22") inputs.conv.value = 22;
+      if (which === "baseline") {
+        inputs.traffic.value = Math.round(BASE_TRAFFIC);
+        inputs.trafficRange.value = Math.round(BASE_TRAFFIC);
+        inputs.conv.value = 20;
+        inputs.convRange.value = 20;
+        inputs.atv.value = BASE_ATV;
+      }
+      update();
+    }
+
+    // Simple canvas line chart: revenue for conversion from 5% to 35%
+    function drawChart(traffic, atv) {
+      const c = $("chart");
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0,0,w,h);
+
+      // axes margins
+      const margin = { left: 60, right: 20, top: 10, bottom: 40 };
+      const plotW = w - margin.left - margin.right;
+      const plotH = h - margin.top - margin.bottom;
+
+      // data
+      const convs = [];
+      for (let p = 5; p <= 35; p += 1) convs.push(p/100);
+      const revenues = convs.map(cv => traffic * cv * atv);
+
+      const minY = 0;
+      const maxY = Math.max(...revenues, 1) * 1.1;
+
+      // axes
+      ctx.strokeStyle = "#24304a";
+      ctx.lineWidth = 1;
+      // x axis
+      ctx.beginPath();
+      ctx.moveTo(margin.left, h - margin.bottom);
+      ctx.lineTo(w - margin.right, h - margin.bottom);
+      ctx.stroke();
+      // y axis
+      ctx.beginPath();
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, h - margin.bottom);
+      ctx.stroke();
+
+      // ticks & labels
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
+      // x ticks every 5%
+      for (let p = 5; p <= 35; p += 5) {
+        const x = margin.left + (plotW * ((p - 5) / (35 - 5)));
+        ctx.beginPath();
+        ctx.moveTo(x, h - margin.bottom);
+        ctx.lineTo(x, h - margin.bottom + 6);
+        ctx.strokeStyle = "#24304a";
+        ctx.stroke();
+        const label = p + "%";
+        const tw = ctx.measureText(label).width;
+        ctx.fillText(label, x - tw/2, h - margin.bottom + 20);
+      }
+      // y ticks 5 steps
+      const steps = 5;
+      for (let i = 0; i <= steps; i++) {
+        const yVal = minY + (i/steps) * (maxY - minY);
+        const y = (h - margin.bottom) - (plotH * (yVal / (maxY - minY)));
+        ctx.beginPath();
+        ctx.moveTo(margin.left - 6, y);
+        ctx.lineTo(margin.left, y);
+        ctx.strokeStyle = "#24304a";
+        ctx.stroke();
+        const label = fmtUSD(yVal);
+        ctx.fillText(label, 6, y + 4);
+      }
+
+      // line
+      ctx.beginPath();
+      convs.forEach((cv, idx) => {
+        const x = margin.left + (plotW * (idx / (convs.length - 1)));
+        const y = (h - margin.bottom) - (plotH * (revenues[idx] / (maxY - minY)));
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#93c5fd";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // highlight current point
+      const currentConv = parseFloat(inputs.conv.value || 20) / 100;
+      const idx = Math.round((currentConv - 0.05) / 0.01);
+      if (idx >= 0 && idx < convs.length) {
+        const x = margin.left + (plotW * (idx / (convs.length - 1)));
+        const y = (h - margin.bottom) - (plotH * (revenues[idx] / (maxY - minY)));
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI*2);
+        ctx.fillStyle = "#4ade80";
+        ctx.fill();
+      }
+    }
+
+    // Wire up inputs: both number & range keep each other in sync
+    inputs.traffic.addEventListener("input", () => { inputs.trafficRange.value = inputs.traffic.value; update(); });
+    inputs.trafficRange.addEventListener("input", () => { inputs.traffic.value = inputs.trafficRange.value; update(); });
+    inputs.conv.addEventListener("input", () => { inputs.convRange.value = inputs.conv.value; update(); });
+    inputs.convRange.addEventListener("input", () => { inputs.conv.value = inputs.convRange.value; update(); });
+    inputs.atv.addEventListener("input", update);
+    inputs.round.addEventListener("input", update);
+
+    // Presets
+    document.querySelectorAll("button[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => preset(btn.dataset.preset));
+    });
+
+    // Initial render
+    update();
+  </script>
+</body>
+</html>
